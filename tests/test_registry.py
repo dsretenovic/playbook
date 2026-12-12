@@ -353,7 +353,7 @@ class PythonDryRunTest(unittest.TestCase):
 
         with (
             mock.patch.object(registry, "run", side_effect=run) as commands,
-            mock.patch.object(registry, "repository", return_value="leduftw/subtitler"),
+            mock.patch.object(registry, "repository", return_value="dsretenovic/subtitler"),
             mock.patch.object(registry.build, "source_date", return_value=1),
             mock.patch.object(registry.build, "check_main_binary") as check,
         ):

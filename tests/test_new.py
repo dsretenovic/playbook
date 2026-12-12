@@ -65,5 +65,24 @@ class PublishedPythonTest(unittest.TestCase):
                 self.assertTrue(parse(tomllib.loads(text)).release.registry)
 
 
+class LicenseHolderTest(unittest.TestCase):
+    """A new LICENSE names the person, not the GitHub login, which can be renamed."""
+
+    def test_it_names_gits_user(self):
+        named = subprocess.CompletedProcess([], 0, "Duško Sretenović\n", "")
+        with mock.patch.object(new, "run", return_value=named), mock.patch.object(new, "gh") as gh:
+            self.assertEqual(new.license_holder(), "Duško Sretenović")
+        gh.assert_not_called()
+
+    def test_without_a_git_name_it_asks_github(self):
+        unnamed = subprocess.CompletedProcess([], 1, "", "")
+        with (
+            mock.patch.object(new, "run", return_value=unnamed),
+            mock.patch.object(new, "gh", return_value="Dusko Sretenovic") as gh,
+        ):
+            self.assertEqual(new.license_holder(), "Dusko Sretenovic")
+        gh.assert_called_once_with("api", "user", "--jq", ".name // .login")
+
+
 if __name__ == "__main__":
     unittest.main()

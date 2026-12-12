@@ -36,9 +36,18 @@ def validate_description(description: str) -> None:
         raise UsageError("the description must not end with a full stop")
 
 
+def license_holder() -> str:
+    """The person a new LICENSE names: git's user.name, else the GitHub profile's name, else the login.
+
+    A copyright belongs to a person, and an account's login can be renamed.
+    """
+    name = run(["git", "config", "--get", "user.name"], check=False, capture=True).stdout.strip()
+    return name or gh("api", "user", "--jq", ".name // .login")
+
+
 def config_text(name: str, published: bool, stack: str, description: str) -> str:
     lines = [
-        "# Facts about this repo for leduftw/playbook. Everything else comes from the playbook.",
+        "# Facts about this repo for dsretenovic/playbook. Everything else comes from the playbook.",
         f'name = "{name}"',
         f"published = {'true' if published else 'false'}",
         "",
@@ -151,7 +160,7 @@ def new(name: str, published: bool, private: bool, stack: str, description: str,
     (root / ".gitignore").write_text("\n".join([".DS_Store", *GITIGNORE[stack]]) + "\n", encoding="utf-8")
     (root / ".gitattributes").write_text("* text=auto\n.githooks/* text eol=lf\n*.sh text eol=lf\n", encoding="utf-8")
     if not private:
-        author = gh("api", "user", "--jq", ".login")
+        author = license_holder()
         year = datetime.date.today().year
         license_text = (Path(__file__).resolve().parent.parent / "templates" / "scaffold" / "LICENSE").read_text(
             encoding="utf-8"

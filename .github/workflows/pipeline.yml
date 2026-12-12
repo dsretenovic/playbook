@@ -63,7 +63,7 @@ jobs:
           dir="$RUNNER_TEMP/playbook"
           rm -rf "$dir"
           git init -q "$dir"
-          git -C "$dir" fetch -q --depth 1 https://github.com/leduftw/playbook "$PLAYBOOK_REF"
+          git -C "$dir" fetch -q --depth 1 https://github.com/dsretenovic/playbook "$PLAYBOOK_REF"
           git -C "$dir" checkout -q FETCH_HEAD
           echo "PLAYBOOK=$dir" >> "$GITHUB_ENV"
           echo "playbook $(cat "$dir/VERSION") at $(git -C "$dir" rev-parse --short HEAD)"
@@ -401,7 +401,7 @@ jobs:
       - name: Check out the tap
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          repository: leduftw/homebrew-tap
+          repository: dsretenovic/homebrew-tap
           path: .tap
           persist-credentials: false
       # The leduftw-tap app commits the formula through GitHub's API, which signs
@@ -412,7 +412,7 @@ jobs:
         with:
           client-id: Iv23liwdN8wM3F48ccqB
           private-key: ${{ secrets.HOMEBREW_TAP_APP_PRIVATE_KEY }}
-          owner: leduftw
+          owner: dsretenovic
           repositories: homebrew-tap
           permission-contents: write
       - name: Update the formula

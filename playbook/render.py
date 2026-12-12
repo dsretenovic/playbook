@@ -135,7 +135,7 @@ def dependabot(root: Path, config: Config) -> str:
     add("github-actions", ".")
 
     lines = [
-        f"# Managed by leduftw/playbook {major_ref()}. Change it there, not here.",
+        f"# Managed by {REPOSITORY} {major_ref()}. Change it there, not here.",
         "# Minor and patch updates are grouped and merge themselves once checks pass;",
         "# each major update arrives as its own PR for an agent session to handle.",
         "version: 2",
@@ -169,7 +169,7 @@ def dependabot(root: Path, config: Config) -> str:
             lines += [
                 "    # The playbook itself moves through playbook sync, not Dependabot.",
                 "    ignore:",
-                '      - dependency-name: "leduftw/playbook*"',
+                f'      - dependency-name: "{REPOSITORY}*"',
             ]
     return "\n".join(lines) + "\n"
 

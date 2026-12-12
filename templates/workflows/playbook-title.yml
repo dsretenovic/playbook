@@ -1,5 +1,5 @@
-# Managed by leduftw/playbook @@major@@. Change it there, not here:
-# https://github.com/leduftw/playbook
+# Managed by dsretenovic/playbook @@major@@. Change it there, not here:
+# https://github.com/dsretenovic/playbook
 name: playbook-title
 
 on:

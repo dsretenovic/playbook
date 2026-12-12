@@ -18,7 +18,7 @@ class ManagedFilesTest(unittest.TestCase):
     def test_local_repo_gets_checks_but_no_release_parts(self):
         files = render.managed_files(self.root, config(LOCAL))
         workflow = files[".github/workflows/playbook.yml"]
-        self.assertIn(f"leduftw/playbook/.github/workflows/pipeline.yml@{major_ref()}", workflow)
+        self.assertIn(f"dsretenovic/playbook/.github/workflows/pipeline.yml@{major_ref()}", workflow)
         self.assertIn(f"playbook-ref: {major_ref()}", workflow)
         self.assertNotIn("registry:", workflow)
         self.assertNotIn(".github/release.yml", files)
@@ -76,7 +76,7 @@ class ManagedFilesTest(unittest.TestCase):
         workflow = files[".github/workflows/playbook.yml"]
         self.assertIn("id-token: write", workflow)
         self.assertIn("attestations: write", workflow)
-        self.assertIn(f"leduftw/playbook/.github/actions/registry@{major_ref()}", workflow)
+        self.assertIn(f"dsretenovic/playbook/.github/actions/registry@{major_ref()}", workflow)
         self.assertIn(".github/release.yml", files)
 
     def test_nuget_uploads_run_on_a_mac_and_the_others_on_linux(self):
@@ -122,7 +122,7 @@ class ManagedFilesTest(unittest.TestCase):
         self.assertIn('package-ecosystem: npm\n    directory: "/leaderboard"', text)
         self.assertIn("versioning-strategy: increase", text)
         self.assertIn("package-ecosystem: github-actions", text)
-        self.assertIn('dependency-name: "leduftw/playbook*"', text)
+        self.assertIn('dependency-name: "dsretenovic/playbook*"', text)
 
     def test_python_without_dependencies_has_no_pip_updates(self):
         text = render.dependabot(self.root, config(LOCAL))

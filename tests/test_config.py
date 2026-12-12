@@ -12,8 +12,12 @@ class ValidConfigTest(unittest.TestCase):
         self.assertEqual(dbird.release.binaries, ["dbird"])
         self.assertEqual(dbird.release.targets, list(TARGETS))
         self.assertEqual(dbird.release.registry, "crates-io")
-        self.assertEqual(dbird.release.winget.id, "leduftw.dbird")
+        self.assertEqual(dbird.release.winget.id, "dsretenovic.dbird")
         self.assertEqual(dbird.checks[1].skip, {"format": "no formatter configured", "lint": "no linter configured"})
+
+    def test_a_published_package_keeps_its_winget_id(self):
+        dbird = config(DBIRD + '\n[release.winget]\nid = "Example.dbird"\n')
+        self.assertEqual(dbird.release.winget.id, "Example.dbird")
 
     def test_monad_shape_keeps_its_specifics(self):
         monad = config(MONAD)

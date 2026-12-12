@@ -1,4 +1,4 @@
-# Managed by leduftw/playbook @@major@@. Change it there, not here.
+# Managed by dsretenovic/playbook @@major@@. Change it there, not here.
 # Release notes list the PRs merged since the last release, minus housekeeping.
 changelog:
   exclude:

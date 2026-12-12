@@ -21,8 +21,8 @@ from .. import stacks
 from ..config import MACOS_NAMES, Config, macos_major
 from ..util import Failure, git, repository, run, say
 
-TAP = "leduftw/homebrew-tap"
-TAP_NAME = "leduftw/tap"
+TAP = "dsretenovic/homebrew-tap"
+TAP_NAME = "dsretenovic/tap"
 
 
 def class_name(name: str) -> str:
@@ -158,7 +158,7 @@ def dry_run(root: Path, config: Config, version: str, dist: Path) -> None:
             "dry run",
             cwd=tap_dir,
         )
-        _install_and_test(config, tap_dir, "leduftw/playbook-dry-run", version)
+        _install_and_test(config, tap_dir, "dsretenovic/playbook-dry-run", version)
     say("the formula installs and passes its test")
 
 
@@ -189,7 +189,7 @@ def publish(root: Path, config: Config, version: str, dist: Path, tap_dir: Path)
         git("init", "-q", "-b", "main", cwd=copy)
         git("add", ".", cwd=copy)
         git("-c", "user.name=playbook", "-c", "user.email=playbook@localhost", "commit", "-q", "-m", "verify", cwd=copy)
-        _install_and_test(config, copy, "leduftw/playbook-verify", version)
+        _install_and_test(config, copy, "dsretenovic/playbook-verify", version)
 
     head = git("rev-parse", "HEAD", cwd=tap_dir)
     commit_to_tap(

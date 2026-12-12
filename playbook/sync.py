@@ -100,7 +100,7 @@ def sync_repo(repo: str, dry_run: bool = False) -> str | None:
         if pushed.returncode != 0:
             raise Failure(f"{repo}: couldn't push {branch} (an old sync branch may exist): {pushed.stderr.strip()}")
         body = (
-            f"Brings the files leduftw/playbook owns up to playbook {version()}: "
+            f"Brings the files {REPOSITORY} owns up to playbook {version()}: "
             + ", ".join(f"`{path}`" for path in changed)
             + ".\n\nNothing here is edited by hand; it merges itself once the checks pass."
         )

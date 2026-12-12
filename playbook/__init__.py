@@ -1,11 +1,11 @@
-"""leduftw/playbook: one standard for how every repo is worked on, checked and released."""
+"""dsretenovic/playbook: one standard for how every repo is worked on, checked and released."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REPOSITORY = "leduftw/playbook"
+REPOSITORY = "dsretenovic/playbook"
 
 
 def version() -> str:

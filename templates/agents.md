@@ -1,14 +1,14 @@
 <!-- playbook:begin -->
 ## How work lands here
 
-> Managed by [leduftw/playbook](https://github.com/leduftw/playbook) @@major@@. Change it there, not here; `playbook sync` brings this section back in line.
+> Managed by [dsretenovic/playbook](https://github.com/dsretenovic/playbook) @@major@@. Change it there, not here; `playbook sync` brings this section back in line.
 
 The facts about this repo live in `.github/playbook.toml`. Everything in this section is the same in every repo that follows the playbook.
 
 ### Every change
 
-1. **Start from an issue.** Reuse the issue that describes the change, or create one assigned to `leduftw` with at least one label. Its title starts with a capital letter, or `playbook start` refuses it.
-2. **Work in your own worktree.** Run `playbook start <issue>`: it creates `~/Developer/.worktrees/@@name@@/<issue>-<slug>` on branch `dev/leduftw/<issue>-<slug>`, based on the latest `main`. Work only there. Another session may be working at the same time, so never edit the primary checkout; it stays on `main` and only moves with `git pull`.
+1. **Start from an issue.** Reuse the issue that describes the change, or create one assigned to `dsretenovic` with at least one label. Its title starts with a capital letter, or `playbook start` refuses it.
+2. **Work in your own worktree.** Run `playbook start <issue>`: it creates `~/Developer/.worktrees/@@name@@/<issue>-<slug>` on branch `dev/dsretenovic/<issue>-<slug>`, based on the latest `main`. Work only there. Another session may be working at the same time, so never edit the primary checkout; it stays on `main` and only moves with `git pull`.
 3. **Commit and push** each finished slice to that branch, without pausing for confirmation.
 4. **Open the PR** with `gh pr create --base main`. Its title follows the PR title style below. Put `Closes #<issue>` in the body when the PR fully resolves the issue.
 5. **Land it with `playbook finish`.** It waits for the required checks, merges `main` into the branch if `main` has moved on, squash-merges, removes the worktree and the branch, pulls `main`, and confirms the issue is closed. If a check fails, fix it on the branch and run `playbook finish` again.
@@ -23,12 +23,12 @@ Sessions that don't change this repo's files (reading, planning, answering quest
 
 **Without the `playbook` command** (a cloud session, a fresh machine), do the same by hand:
 
-- start: `git fetch origin`, then `git worktree add -b dev/leduftw/<issue>-<slug> ~/Developer/.worktrees/@@name@@/<issue>-<slug> origin/main` (a cloud session is already isolated, so a branch from `origin/main` is enough)
+- start: `git fetch origin`, then `git worktree add -b dev/dsretenovic/<issue>-<slug> ~/Developer/.worktrees/@@name@@/<issue>-<slug> origin/main` (a cloud session is already isolated, so a branch from `origin/main` is enough)
 - finish: `gh pr checks --watch --required`, then `gh pr merge --squash --subject "<the PR title with a lowercase first letter> (#<PR number>)"`; once the PR shows `MERGED`, `git worktree remove <path>`, `git branch -D <branch>` (`-d` refuses, because squash commits aren't ancestors of `main`) and `git pull --ff-only` in the primary checkout
 
 ### Command-line tools
 
-A command-line tool here follows the [Command Line Interface Guidelines](https://clig.dev) and the playbook's [rules for command-line tools](https://github.com/leduftw/playbook#how-command-line-tools-behave), in short:
+A command-line tool here follows the [Command Line Interface Guidelines](https://clig.dev) and the playbook's [rules for command-line tools](https://github.com/dsretenovic/playbook#how-command-line-tools-behave), in short:
 
 - `-h`/`--help` print the help, which describes the tool with the repo's GitHub description written as a sentence (a capital first letter and a full stop), and `-V`/`--version` print exactly `<name> <version>`, both to stdout with exit 0. Every tool also takes `help [<command>]` and `version`, even one whose arguments are data: `./help` reaches a file with that name.
 - A wrong command, option or value prints a message to stderr and exits 2. A command that ran and failed exits 1.
