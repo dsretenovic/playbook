@@ -101,6 +101,7 @@ class Release:
     macos_publish_properties: list[str] = field(default_factory=list)
     other_publish_properties: list[str] = field(default_factory=list)
     package_id: str | None = None
+    # The nuget.org account that signs in for trusted publishing, which is not a GitHub account.
     registry_user: str = "leduftw"
     build_variables: list[str] = field(default_factory=list)
     smoke: dict[str, list[str]] = field(default_factory=dict)
@@ -223,7 +224,7 @@ def _release(table: _Table, name: str) -> Release:
     homebrew.done()
 
     winget = _Table(table.table("winget") or {}, "release.winget")
-    release.winget = Winget(id=winget.text("id", f"leduftw.{name}"))
+    release.winget = Winget(id=winget.text("id", f"dsretenovic.{name}"))
     winget.done()
 
     installer = _Table(table.table("installer") or {}, "release.installer")

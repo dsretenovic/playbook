@@ -16,13 +16,13 @@ class ReleaseSetupTest(unittest.TestCase):
             mock.patch.object(settings, "environment_secrets", return_value=set(environment)),
             mock.patch.object(settings, "repository_secrets", return_value=set(repository)),
         ):
-            return settings.missing_release_setup("leduftw/dbird", config(DBIRD))
+            return settings.missing_release_setup("dsretenovic/dbird", config(DBIRD))
 
     def test_a_homebrew_repo_needs_a_key_of_the_taps_app(self):
         [problem] = self.missing({"WINGET_TOKEN"})
         self.assertIn("HOMEBREW_TAP_APP_PRIVATE_KEY is missing from the release environment", problem)
         self.assertIn("https://github.com/settings/apps/leduftw-tap", problem)
-        self.assertIn("playbook settings leduftw/dbird --tap-key <file>", problem)
+        self.assertIn("playbook settings dsretenovic/dbird --tap-key <file>", problem)
 
     def test_the_old_deploy_key_no_longer_counts(self):
         [problem] = self.missing({"HOMEBREW_TAP_DEPLOY_KEY", "WINGET_TOKEN"})
@@ -38,7 +38,7 @@ class ApplyTest(unittest.TestCase):
 
         def gh_json(*args):
             path = args[1]
-            if path == "repos/leduftw/dbird":
+            if path == "repos/dsretenovic/dbird":
                 return {"default_branch": "main", "private": False}
             if path.endswith("/deployment-branch-policies"):
                 return {"branch_policies": [{"name": "main"}]}
@@ -56,7 +56,7 @@ class ApplyTest(unittest.TestCase):
             mock.patch.object(settings, "missing_release_setup", return_value=[]),
             mock.patch.object(settings, "say"),
         ):
-            settings.apply("leduftw/dbird", config(DBIRD), tap_key=tap_key)
+            settings.apply("dsretenovic/dbird", config(DBIRD), tap_key=tap_key)
         return calls
 
     def test_a_tap_key_goes_into_the_release_environment(self):
@@ -67,7 +67,16 @@ class ApplyTest(unittest.TestCase):
         calls = self.apply(key)
         self.assertIn(
             (
-                ["gh", "secret", "set", "HOMEBREW_TAP_APP_PRIVATE_KEY", "--env", "release", "--repo", "leduftw/dbird"],
+                [
+                    "gh",
+                    "secret",
+                    "set",
+                    "HOMEBREW_TAP_APP_PRIVATE_KEY",
+                    "--env",
+                    "release",
+                    "--repo",
+                    "dsretenovic/dbird",
+                ],
                 key.read_text(),
             ),
             calls,
@@ -90,7 +99,7 @@ class ApplyTest(unittest.TestCase):
                 mock.patch.object(settings, "run") as run,
             ):
                 with self.assertRaisesRegex(UsageError, "couldn't read the tap app's private key"):
-                    settings.apply("leduftw/dbird", config(DBIRD), tap_key=Path("missing.pem"))
+                    settings.apply("dsretenovic/dbird", config(DBIRD), tap_key=Path("missing.pem"))
                 gh.assert_not_called()
                 api.assert_not_called()
                 run.assert_not_called()

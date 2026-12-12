@@ -15,7 +15,7 @@ repo what a release contains). Everything else comes from this repo.
   refuse commits and pushes to `main` locally.
 - **One worktree per change.** `playbook start <issue>` creates
   `~/Developer/.worktrees/<repo>/<issue>-<slug>` on branch
-  `dev/leduftw/<issue>-<slug>`. The primary checkout stays on `main`.
+  `dev/dsretenovic/<issue>-<slug>`. The primary checkout stays on `main`.
 - **Every change starts from an issue** and lands as a PR that links it. An
   issue's title starts with a capital letter: `playbook start` refuses one that
   doesn't, and `playbook audit` reports open ones.
@@ -49,8 +49,8 @@ repo what a release contains). Everything else comes from this repo.
 ## What published repos also get
 
 A published repo is one other people install. Today that's
-[dbird](https://github.com/leduftw/dbird), [monad](https://github.com/leduftw/monad)
-and [subtitler](https://github.com/leduftw/subtitler).
+[dbird](https://github.com/dsretenovic/dbird), [monad](https://github.com/dsretenovic/monad)
+and [subtitler](https://github.com/dsretenovic/subtitler).
 
 - **Releasing is one command.** `playbook release patch|minor|major` opens a PR
   that only bumps the version. Nobody types a version number: the first release
@@ -81,11 +81,13 @@ and [subtitler](https://github.com/leduftw/subtitler).
   signed provenance record, then is published, which creates the tag. Releases
   are locked once published, so a broken one is fixed by shipping the next
   patch. Then the channels update:
-  - the Homebrew tap: `brew install leduftw/tap/<name>`
-  - WinGet: `winget install leduftw.<name>`
+  - the Homebrew tap: `brew install dsretenovic/tap/<name>`
+  - WinGet: `winget install <id>`, where the ID is `dsretenovic.<name>` unless
+    `playbook.toml` sets `[release.winget] id`, as a package published under
+    an earlier ID does
   - one-line installers:
-    `curl -fsSL https://github.com/leduftw/<name>/releases/latest/download/<name>-installer.sh | sh`
-    and `irm https://github.com/leduftw/<name>/releases/latest/download/<name>-installer.ps1 | iex`
+    `curl -fsSL https://github.com/dsretenovic/<name>/releases/latest/download/<name>-installer.sh | sh`
+    and `irm https://github.com/dsretenovic/<name>/releases/latest/download/<name>-installer.ps1 | iex`
   - the language registry through trusted publishing, so no registry token is
     stored anywhere: crates.io (`cargo install <name> --locked`), NuGet
     (`dotnet tool install -g <package id>`) or PyPI (`uv tool install <package>`)
@@ -162,8 +164,8 @@ its `Cellar`.
 
 | Installed with | Recognized by | `update` runs |
 | --- | --- | --- |
-| Homebrew | `/Cellar/<name>/` in the path | `brew upgrade leduftw/tap/<name>` |
-| WinGet | a folder named `leduftw.<name>_Microsoft.Winget.Source_8wekyb3d8bbwe` in the path, which WinGet uses for one user, for the whole machine and under a root set in its settings | `winget upgrade --id leduftw.<name>` |
+| Homebrew | `/Cellar/<name>/` in the path | `brew upgrade dsretenovic/tap/<name>` |
+| WinGet | a folder named `<id>_Microsoft.Winget.Source_8wekyb3d8bbwe` in the path, where `<id>` is its WinGet ID, which WinGet uses for one user, for the whole machine and under a root set in its settings | `winget upgrade --id <id>` |
 | crates.io | Cargo's `bin` folder | `cargo install <name> --locked` |
 | NuGet | `.store/<package id>/` in the path | `dotnet tool update --tool-path <folder> <package id>`, for the folder holding that `.store` |
 | PyPI, with uv | `uv-receipt.toml` in the Python environment running it | `uv tool upgrade <package>` |
@@ -199,7 +201,7 @@ Each repo's workflow is a few lines that call this repo's shared pipeline,
 pinned to a major version:
 
 ```yaml
-uses: leduftw/playbook/.github/workflows/pipeline.yml@v1
+uses: dsretenovic/playbook/.github/workflows/pipeline.yml@v1
 ```
 
 `v1` is a tag that always points at the newest 1.x release of the playbook.
@@ -253,12 +255,14 @@ ships.
 - **GitHub Pro** for private repos: GitHub Free can't protect `main` in a
   private repo, so until then those repos rely on their local hooks.
 - **Registry trusted publishing**, once per published repo: on crates.io, NuGet
-  or PyPI, add a trusted publisher with repository `leduftw/<name>`, workflow
+  or PyPI, add a trusted publisher with repository `dsretenovic/<name>`, workflow
   `playbook.yml` and environment `release`. PyPI takes this before a package's
-  first upload, as a pending publisher for the name in `pyproject.toml`.
+  first upload, as a pending publisher for the name in `pyproject.toml`. The
+  registries match the repository by name, so renaming the GitHub account or the
+  repo means updating the publisher on each registry before the next release.
 - **WinGet**: one classic GitHub token with the `public_repo` and `workflow`
   scopes, stored in each published repo's release environment
-  (`gh secret set WINGET_TOKEN --env release --repo leduftw/<name>`), and a
+  (`gh secret set WINGET_TOKEN --env release --repo dsretenovic/<name>`), and a
   manual submission of each new package once its first release is out
   (`wingetcreate new <url>`). That first release only warns that the package
   isn't on WinGet yet, and its run prints the exact command.
@@ -268,7 +272,7 @@ ships.
   WinGet's validation starts the program with no arguments, which the
   [command-line rules](#how-command-line-tools-behave) make exit 0 and every
   release PR checks, so no submission needs a comment explaining how to run it.
-- **Homebrew**: releases commit their formula to `leduftw/homebrew-tap` as the
+- **Homebrew**: releases commit their formula to `dsretenovic/homebrew-tap` as the
   `leduftw-tap` GitHub App, which is installed only on the tap, with Contents
   read and write. GitHub signs what an app commits through its API, so the tap
   shows those commits as Verified.
@@ -287,8 +291,12 @@ provenance record signed by GitHub during the build. Because the playbook's
 pipeline does the building, verify it like this:
 
 ```sh
-gh attestation verify dbird-macos-arm64.zip --repo leduftw/dbird --signer-repo leduftw/playbook
+gh attestation verify dbird-macos-arm64.zip --repo dsretenovic/dbird --signer-repo dsretenovic/playbook
 ```
+
+A provenance record names the account the build ran under, which was `leduftw`
+until it was renamed on 2026-12-13. Verify a release published before then with
+`--repo leduftw/<name> --signer-repo leduftw/playbook`.
 
 ## Working on the playbook
 

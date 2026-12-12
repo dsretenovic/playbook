@@ -1,5 +1,5 @@
-# Managed by leduftw/playbook v1. Change it there, not here:
-# https://github.com/leduftw/playbook
+# Managed by dsretenovic/playbook v1. Change it there, not here:
+# https://github.com/dsretenovic/playbook
 name: CI
 
 on:

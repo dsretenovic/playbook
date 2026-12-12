@@ -13,7 +13,7 @@ from playbook.util import Failure
 from tests import fixtures
 from tests.fixtures import SUBTITLER, config
 
-OLD_DBIRD = """PackageIdentifier: leduftw.dbird
+OLD_DBIRD = """PackageIdentifier: dsretenovic.dbird
 InstallerType: zip
 NestedInstallerType: portable
 NestedInstallerFiles:
@@ -35,7 +35,7 @@ Installers:
 
 class WingetTest(unittest.TestCase):
     def test_manifest_path(self):
-        self.assertEqual(manifest_path("leduftw.dbird"), "manifests/l/leduftw/dbird")
+        self.assertEqual(manifest_path("dsretenovic.dbird"), "manifests/d/dsretenovic/dbird")
 
     def test_architectures(self):
         self.assertEqual(architectures(OLD_DBIRD), ["x64"])
@@ -66,17 +66,17 @@ class FirstReleaseTest(unittest.TestCase):
 
     def test_a_first_release_only_warns_on_the_release_pr(self):
         with mock.patch.object(winget, "warn") as warn:
-            winget.check(self.config, "1.0.0", "leduftw/subtitler")
+            winget.check(self.config, "1.0.0", "dsretenovic/subtitler")
         self.assertIn("wingetcreate new", warn.call_args.args[0])
 
     def test_a_later_release_of_a_missing_package_still_fails(self):
         with self.assertRaisesRegex(Failure, "isn't in winget-pkgs yet"):
-            winget.check(self.config, "1.0.1", "leduftw/subtitler")
+            winget.check(self.config, "1.0.1", "dsretenovic/subtitler")
 
     def test_a_first_release_says_exactly_what_to_submit(self):
         with (
             mock.patch.dict(winget.os.environ, {"WINGET_TOKEN": "token"}),
-            mock.patch.object(winget, "repository", return_value="leduftw/subtitler"),
+            mock.patch.object(winget, "repository", return_value="dsretenovic/subtitler"),
             mock.patch.object(winget, "warn"),
             mock.patch.object(winget, "summary") as summary,
         ):
@@ -102,7 +102,7 @@ def merged(merge_type):
     return 0, json.dumps({"message": "...", "merge_type": merge_type, "base_branch": "microsoft:master"}), ""
 
 
-OWNER = (0, "leduftw\n", "")
+OWNER = (0, "dsretenovic\n", "")
 FORK = (0, "master\n", "")
 NO_WORKFLOW_SCOPE = gh_error(
     "refusing to allow a Personal Access Token to create or update workflow "
@@ -110,8 +110,8 @@ NO_WORKFLOW_SCOPE = gh_error(
     422,
 )
 SYNC_BY_HAND = (
-    "sync the fork by hand (gh repo sync leduftw/winget-pkgs --branch master), "
-    "then run: gh workflow run playbook.yml --ref main --repo leduftw/monad"
+    "sync the fork by hand (gh repo sync dsretenovic/winget-pkgs --branch master), "
+    "then run: gh workflow run playbook.yml --ref main --repo dsretenovic/monad"
 )
 
 
@@ -128,7 +128,7 @@ class SyncForkTest(unittest.TestCase):
             return subprocess.CompletedProcess(command, *queue.pop(0))
 
         with mock.patch.object(winget, "run", fake_run), mock.patch.object(winget, "say") as say:
-            winget.sync_fork("winget-token", "leduftw/monad")
+            winget.sync_fork("winget-token", "dsretenovic/monad")
         self.assertEqual(queue, [])
         return [call.args[0] for call in say.call_args_list]
 
@@ -138,15 +138,23 @@ class SyncForkTest(unittest.TestCase):
             self.calls,
             [
                 ["gh", "api", "user", "--jq", ".login"],
-                ["gh", "api", "repos/leduftw/winget-pkgs", "--jq", ".default_branch"],
-                ["gh", "api", "--method", "POST", "repos/leduftw/winget-pkgs/merge-upstream", "-f", "branch=master"],
+                ["gh", "api", "repos/dsretenovic/winget-pkgs", "--jq", ".default_branch"],
+                [
+                    "gh",
+                    "api",
+                    "--method",
+                    "POST",
+                    "repos/dsretenovic/winget-pkgs/merge-upstream",
+                    "-f",
+                    "branch=master",
+                ],
             ],
         )
-        self.assertEqual(said, ["synced leduftw/winget-pkgs with microsoft/winget-pkgs (fast-forward)"])
+        self.assertEqual(said, ["synced dsretenovic/winget-pkgs with microsoft/winget-pkgs (fast-forward)"])
 
     def test_a_fork_already_in_sync_says_so(self):
         said = self.sync(OWNER, FORK, merged("none"))
-        self.assertEqual(said, ["leduftw/winget-pkgs was already in sync with microsoft/winget-pkgs"])
+        self.assertEqual(said, ["dsretenovic/winget-pkgs was already in sync with microsoft/winget-pkgs"])
 
     def test_a_missing_fork_is_left_for_wingetcreate_to_create(self):
         said = self.sync(OWNER, gh_error("Not Found", 404))
@@ -157,7 +165,9 @@ class SyncForkTest(unittest.TestCase):
         with self.assertRaises(Failure) as caught:
             self.sync(OWNER, FORK, NO_WORKFLOW_SCOPE)
         message = str(caught.exception)
-        self.assertTrue(message.startswith("couldn't sync leduftw/winget-pkgs with microsoft/winget-pkgs: refusing"))
+        self.assertTrue(
+            message.startswith("couldn't sync dsretenovic/winget-pkgs with microsoft/winget-pkgs: refusing")
+        )
         self.assertIn("without `workflow` scope (HTTP 422)", message)
         self.assertIn("Add that scope to WINGET_TOKEN", message)
         self.assertIn(SYNC_BY_HAND, message)
@@ -166,7 +176,9 @@ class SyncForkTest(unittest.TestCase):
         with self.assertRaises(Failure) as caught:
             self.sync(OWNER, FORK, gh_error("Server Error", 500))
         message = str(caught.exception)
-        self.assertIn("couldn't sync leduftw/winget-pkgs with microsoft/winget-pkgs: Server Error (HTTP 500)", message)
+        self.assertIn(
+            "couldn't sync dsretenovic/winget-pkgs with microsoft/winget-pkgs: Server Error (HTTP 500)", message
+        )
         self.assertIn(f"To submit this release, {SYNC_BY_HAND}", message)
         self.assertNotIn("workflow scope", message)
 
@@ -185,7 +197,7 @@ class SubmitTest(unittest.TestCase):
         self.events = []
         self.enterContext(mock.patch.dict(winget.os.environ, {"WINGET_TOKEN": "winget-token"}))
         self.enterContext(mock.patch.object(winget, "newest_installer_manifest", return_value=MONAD))
-        self.enterContext(mock.patch.object(winget, "repository", return_value="leduftw/monad"))
+        self.enterContext(mock.patch.object(winget, "repository", return_value="dsretenovic/monad"))
         self.download = self.enterContext(
             mock.patch.object(winget.urllib.request, "urlopen", side_effect=lambda url: io.BytesIO(self.TOOL))
         )
@@ -204,10 +216,10 @@ class SubmitTest(unittest.TestCase):
     def test_the_fork_is_synced_before_wingetcreate_submits(self):
         with mock.patch.object(winget, "sync_fork", side_effect=lambda *args: self.events.append(("sync", args))):
             self.submit()
-        self.assertEqual(self.events, [("sync", ("winget-token", "leduftw/monad")), "wingetcreate"])
+        self.assertEqual(self.events, [("sync", ("winget-token", "dsretenovic/monad")), "wingetcreate"])
 
     def test_a_failed_sync_stops_before_wingetcreate_is_downloaded(self):
-        refusal = Failure("couldn't sync leduftw/winget-pkgs with microsoft/winget-pkgs")
+        refusal = Failure("couldn't sync dsretenovic/winget-pkgs with microsoft/winget-pkgs")
         with (
             mock.patch.object(winget, "sync_fork", side_effect=refusal),
             self.assertRaisesRegex(Failure, "couldn't sync"),

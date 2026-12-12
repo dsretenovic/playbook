@@ -55,7 +55,7 @@ def channels_dry_run(root: Path, config: Config, version: str) -> None:
     if "winget" in release.channels:
         winget.check(config, version, repository(root))
     if "homebrew" in release.channels:
-        git("ls-remote", "--exit-code", "https://github.com/leduftw/homebrew-tap", "HEAD")
+        git("ls-remote", "--exit-code", "https://github.com/dsretenovic/homebrew-tap", "HEAD")
         say("the Homebrew tap is reachable")
     if release.registry == "crates-io":
         run(["cargo", "publish", "--dry-run", "--locked"], cwd=root / release.dir)

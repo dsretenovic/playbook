@@ -1,5 +1,5 @@
 #!/bin/sh
-# Managed by leduftw/playbook. Change it there, not here.
+# Managed by dsretenovic/playbook. Change it there, not here.
 #
 # 1. Commits never land on main directly: every change reaches main through a
 #    PR. The one exception is a new repo's very first commit.

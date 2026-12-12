@@ -19,7 +19,7 @@ from .util import Failure, UsageError, gh_json, run, say, warn
 RULESET = "playbook"
 ACTIONS_APP_ID = 15368  # GitHub Actions, so only workflow runs can satisfy the checks
 REQUIRED_CHECKS = ["playbook / checks", "playbook / title"]
-TAP = "leduftw/homebrew-tap"
+TAP = "dsretenovic/homebrew-tap"
 # Releases commit to the tap as this GitHub App, installed only on the tap with
 # Contents read and write. GitHub signs what an app commits through its API, so
 # the tap shows those commits as Verified. Each repo's release environment holds
@@ -47,7 +47,7 @@ LABELS = {
     "security": ("b60205", "Fixes a vulnerability or hardens something"),
     "ci": ("ededed", "Checks, builds and releases"),
     "release": ("5319e7", "Releases a new version"),
-    "playbook": ("1d76db", "Keeps this repo in line with leduftw/playbook"),
+    "playbook": ("1d76db", "Keeps this repo in line with dsretenovic/playbook"),
 }
 
 

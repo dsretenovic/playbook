@@ -57,7 +57,7 @@ class StepTest(unittest.TestCase):
 
 
 class TitleCheckTest(StepTest):
-    def check(self, title: str, author: str = "leduftw") -> subprocess.CompletedProcess[str]:
+    def check(self, title: str, author: str = "dsretenovic") -> subprocess.CompletedProcess[str]:
         return self.step("title.yml", "Check the PR title", TITLE=title, AUTHOR=author, PR=PR)
 
     def test_a_capital_first_letter_passes(self):

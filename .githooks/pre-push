@@ -1,5 +1,5 @@
 #!/bin/sh
-# Managed by leduftw/playbook. Change it there, not here.
+# Managed by dsretenovic/playbook. Change it there, not here.
 #
 # Blocks pushes to main: main only moves when a PR is merged. Creating main for
 # the first time (a new repo's initial push) is the one exception.
