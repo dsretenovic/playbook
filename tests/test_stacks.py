@@ -92,7 +92,7 @@ class PythonVersionTest(unittest.TestCase):
         changed = stacks.write_version(self.root, self.release, "1.2.4")
         self.assertEqual(changed, [self.pyproject])
         self.assertIn('version = "1.2.4"', self.pyproject.read_text())
-        self.assertIn('name = "leduftw-subtitler"', self.pyproject.read_text())
+        self.assertIn('name = "dsretenovic-subtitler"', self.pyproject.read_text())
 
     def test_a_release_moves_the_packages_own_version_too(self):
         for layout in ("src/subtitler", "subtitler"):

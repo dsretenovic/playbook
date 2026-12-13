@@ -20,8 +20,8 @@ POINTER = """﻿<?xml version="1.0" encoding="utf-8"?>
     <Command Name="monad" />
   </Commands>
   <RuntimeIdentifierPackages>
-    <RuntimeIdentifierPackage RuntimeIdentifier="osx-arm64" Id="leduftw.monad.osx-arm64" />
-    <RuntimeIdentifierPackage RuntimeIdentifier="linux-x64" Id="leduftw.monad.linux-x64" />
+    <RuntimeIdentifierPackage RuntimeIdentifier="osx-arm64" Id="dsretenovic.monad.osx-arm64" />
+    <RuntimeIdentifierPackage RuntimeIdentifier="linux-x64" Id="dsretenovic.monad.linux-x64" />
   </RuntimeIdentifierPackages>
 </DotNetCliTool>
 """
@@ -57,9 +57,9 @@ class ToolPackagesTest(unittest.TestCase):
                 bundle.writestr(path, text.encode("utf-8"))
 
     def per_platform(self, osx_files: dict[str, str] | None = None) -> None:
-        self.package("leduftw.monad.2.2.0.nupkg", {"tools/net10.0/any/DotnetToolSettings.xml": POINTER})
+        self.package("dsretenovic.monad.2.2.0.nupkg", {"tools/net10.0/any/DotnetToolSettings.xml": POINTER})
         self.package(
-            "leduftw.monad.osx-arm64.2.2.0.nupkg",
+            "dsretenovic.monad.osx-arm64.2.2.0.nupkg",
             osx_files
             if osx_files is not None
             else {
@@ -69,7 +69,7 @@ class ToolPackagesTest(unittest.TestCase):
             },
         )
         self.package(
-            "leduftw.monad.linux-x64.2.2.0.nupkg",
+            "dsretenovic.monad.linux-x64.2.2.0.nupkg",
             {"tools/any/linux-x64/DotnetToolSettings.xml": EXECUTABLE, "tools/any/linux-x64/monad": ""},
         )
 
@@ -78,13 +78,13 @@ class ToolPackagesTest(unittest.TestCase):
 
     def test_per_platform_packages_go_first_and_the_one_naming_them_last(self):
         self.per_platform()
-        packages = tool_packages(self.out, "leduftw.monad", "2.2.0", ["monad-audiotap"])
+        packages = tool_packages(self.out, "dsretenovic.monad", "2.2.0", ["monad-audiotap"])
         self.assertEqual(
             self.names(packages),
             [
-                "leduftw.monad.linux-x64.2.2.0.nupkg",
-                "leduftw.monad.osx-arm64.2.2.0.nupkg",
-                "leduftw.monad.2.2.0.nupkg",
+                "dsretenovic.monad.linux-x64.2.2.0.nupkg",
+                "dsretenovic.monad.osx-arm64.2.2.0.nupkg",
+                "dsretenovic.monad.2.2.0.nupkg",
             ],
         )
 
@@ -93,39 +93,39 @@ class ToolPackagesTest(unittest.TestCase):
             {"tools/any/osx-arm64/DotnetToolSettings.xml": EXECUTABLE, "tools/any/osx-arm64/monad": ""},
         )
         with self.assertRaisesRegex(Failure, "osx-arm64.2.2.0.nupkg runs on macOS but doesn't carry monad-audiotap"):
-            tool_packages(self.out, "leduftw.monad", "2.2.0", ["monad-audiotap"])
+            tool_packages(self.out, "dsretenovic.monad", "2.2.0", ["monad-audiotap"])
 
     def test_without_mac_only_binaries_nothing_is_required(self):
         self.per_platform(
             {"tools/any/osx-arm64/DotnetToolSettings.xml": EXECUTABLE, "tools/any/osx-arm64/monad": ""},
         )
-        self.assertEqual(len(tool_packages(self.out, "leduftw.monad", "2.2.0", [])), 3)
+        self.assertEqual(len(tool_packages(self.out, "dsretenovic.monad", "2.2.0", [])), 3)
 
     def test_a_missing_platform_package_fails(self):
         self.per_platform()
-        (self.out / "leduftw.monad.linux-x64.2.2.0.nupkg").unlink()
+        (self.out / "dsretenovic.monad.linux-x64.2.2.0.nupkg").unlink()
         with self.assertRaisesRegex(Failure, "needs exactly"):
-            tool_packages(self.out, "leduftw.monad", "2.2.0", ["monad-audiotap"])
+            tool_packages(self.out, "dsretenovic.monad", "2.2.0", ["monad-audiotap"])
 
     def test_an_unexpected_package_fails(self):
         self.per_platform()
-        self.package("leduftw.monad.win-x64.2.2.0.nupkg", {"tools/any/win-x64/DotnetToolSettings.xml": EXECUTABLE})
+        self.package("dsretenovic.monad.win-x64.2.2.0.nupkg", {"tools/any/win-x64/DotnetToolSettings.xml": EXECUTABLE})
         with self.assertRaisesRegex(Failure, "needs exactly"):
-            tool_packages(self.out, "leduftw.monad", "2.2.0", ["monad-audiotap"])
+            tool_packages(self.out, "dsretenovic.monad", "2.2.0", ["monad-audiotap"])
 
     def test_one_package_for_every_platform_carries_the_mac_only_binaries(self):
         settings = {"tools/net10.0/any/DotnetToolSettings.xml": FRAMEWORK, "tools/net10.0/any/monad.dll": ""}
-        self.package("leduftw.monad.2.2.0.nupkg", settings)
+        self.package("dsretenovic.monad.2.2.0.nupkg", settings)
         with self.assertRaisesRegex(Failure, "runs on macOS but doesn't carry monad-audiotap"):
-            tool_packages(self.out, "leduftw.monad", "2.2.0", ["monad-audiotap"])
-        self.package("leduftw.monad.2.2.0.nupkg", {**settings, "tools/net10.0/any/monad-audiotap": ""})
-        packages = tool_packages(self.out, "leduftw.monad", "2.2.0", ["monad-audiotap"])
-        self.assertEqual(self.names(packages), ["leduftw.monad.2.2.0.nupkg"])
+            tool_packages(self.out, "dsretenovic.monad", "2.2.0", ["monad-audiotap"])
+        self.package("dsretenovic.monad.2.2.0.nupkg", {**settings, "tools/net10.0/any/monad-audiotap": ""})
+        packages = tool_packages(self.out, "dsretenovic.monad", "2.2.0", ["monad-audiotap"])
+        self.assertEqual(self.names(packages), ["dsretenovic.monad.2.2.0.nupkg"])
 
     def test_a_package_that_isnt_a_tool_fails(self):
-        self.package("leduftw.monad.2.2.0.nupkg", {"lib/net10.0/monad.dll": ""})
+        self.package("dsretenovic.monad.2.2.0.nupkg", {"lib/net10.0/monad.dll": ""})
         with self.assertRaisesRegex(Failure, "isn't a .NET tool"):
-            tool_packages(self.out, "leduftw.monad", "2.2.0", [])
+            tool_packages(self.out, "dsretenovic.monad", "2.2.0", [])
 
     def test_a_referenced_package_that_isnt_a_tool_fails_even_without_mac_only_binaries(self):
         self.per_platform({"tools/any/osx-arm64/monad": ""})
@@ -134,24 +134,24 @@ class ToolPackagesTest(unittest.TestCase):
                 self.subTest(binaries=binaries),
                 self.assertRaisesRegex(Failure, "osx-arm64.2.2.0.nupkg isn't a .NET tool"),
             ):
-                tool_packages(self.out, "leduftw.monad", "2.2.0", binaries)
+                tool_packages(self.out, "dsretenovic.monad", "2.2.0", binaries)
 
     def test_an_xml_file_without_tool_commands_isnt_tool_metadata(self):
         self.package(
-            "leduftw.monad.2.2.0.nupkg",
+            "dsretenovic.monad.2.2.0.nupkg",
             {"tools/net10.0/any/DotnetToolSettings.xml": "<DotNetCliTool Version='1' />"},
         )
         with self.assertRaisesRegex(Failure, "isn't a .NET tool"):
-            tool_packages(self.out, "leduftw.monad", "2.2.0", [])
+            tool_packages(self.out, "dsretenovic.monad", "2.2.0", [])
 
     def test_the_main_package_must_exist(self):
         self.package("other.2.2.0.nupkg", {"tools/net10.0/any/DotnetToolSettings.xml": FRAMEWORK})
-        with self.assertRaisesRegex(Failure, "not leduftw.monad.2.2.0.nupkg"):
-            tool_packages(self.out, "leduftw.monad", "2.2.0", [])
+        with self.assertRaisesRegex(Failure, "not dsretenovic.monad.2.2.0.nupkg"):
+            tool_packages(self.out, "dsretenovic.monad", "2.2.0", [])
 
     def test_each_platform_package_gets_the_archive_checks_for_its_target(self):
         self.per_platform()
-        packages = tool_packages(self.out, "leduftw.monad", "2.2.0", ["monad-audiotap"])
+        packages = tool_packages(self.out, "dsretenovic.monad", "2.2.0", ["monad-audiotap"])
         with mock.patch.object(registry.build, "check_binary") as check:
             registry.check_binaries(packages, config(MONAD).release)
         self.assertEqual(
@@ -161,8 +161,10 @@ class ToolPackagesTest(unittest.TestCase):
 
     def test_a_platform_package_without_its_binary_fails(self):
         self.per_platform()
-        self.package("leduftw.monad.linux-x64.2.2.0.nupkg", {"tools/any/linux-x64/DotnetToolSettings.xml": EXECUTABLE})
-        packages = tool_packages(self.out, "leduftw.monad", "2.2.0", ["monad-audiotap"])
+        self.package(
+            "dsretenovic.monad.linux-x64.2.2.0.nupkg", {"tools/any/linux-x64/DotnetToolSettings.xml": EXECUTABLE}
+        )
+        packages = tool_packages(self.out, "dsretenovic.monad", "2.2.0", ["monad-audiotap"])
         with (
             mock.patch.object(registry.build, "check_binary"),
             self.assertRaisesRegex(Failure, "linux-x64.2.2.0.nupkg doesn't hold monad"),
@@ -171,16 +173,16 @@ class ToolPackagesTest(unittest.TestCase):
 
     def test_a_failed_binary_check_names_the_package(self):
         self.per_platform()
-        packages = tool_packages(self.out, "leduftw.monad", "2.2.0", ["monad-audiotap"])
+        packages = tool_packages(self.out, "dsretenovic.monad", "2.2.0", ["monad-audiotap"])
         broken = Failure("monad links to Homebrew paths, so it won't run elsewhere")
         with (
             mock.patch.object(registry.build, "check_binary", side_effect=broken),
-            self.assertRaisesRegex(Failure, r"^leduftw\.monad\.linux-x64\.2\.2\.0\.nupkg: monad links to Homebrew"),
+            self.assertRaisesRegex(Failure, r"^dsretenovic\.monad\.linux-x64\.2\.2\.0\.nupkg: monad links to Homebrew"),
         ):
             registry.check_binaries(packages, config(MONAD).release)
 
     def test_a_runtime_the_release_doesnt_build_is_left_unchecked(self):
-        name = "leduftw.monad.linux-musl-x64.2.2.0.nupkg"
+        name = "dsretenovic.monad.linux-musl-x64.2.2.0.nupkg"
         self.package(
             name,
             {"tools/any/linux-musl-x64/DotnetToolSettings.xml": EXECUTABLE, "tools/any/linux-musl-x64/monad": ""},
@@ -201,7 +203,7 @@ class ToolInstallTest(unittest.TestCase):
             work = Path(temp)
             packages = work / "packages"
             packages.mkdir()
-            for package_id in ("leduftw.monad", "leduftw.monad.osx-arm64"):
+            for package_id in ("dsretenovic.monad", "dsretenovic.monad.osx-arm64"):
                 (packages / f"{package_id}.2.2.0.nupkg").touch()
             tools = work / "tools"
             tools.mkdir()
@@ -223,7 +225,7 @@ class ToolInstallTest(unittest.TestCase):
                     package.get("pattern")
                     for package in settings.findall("packageSourceMapping/packageSource[@key='packed']/package")
                 ],
-                ["leduftw.monad", "leduftw.monad.osx-arm64"],
+                ["dsretenovic.monad", "dsretenovic.monad.osx-arm64"],
             )
             self.assertEqual(
                 [
@@ -236,7 +238,7 @@ class ToolInstallTest(unittest.TestCase):
             check.assert_called_once_with(command, cfg, "2.2.0")
 
 
-def fake_uv(wheel="leduftw_subtitler-1.0.0-py3-none-any.whl", source="leduftw_subtitler-1.0.0.tar.gz"):
+def fake_uv(wheel="dsretenovic_subtitler-1.0.0-py3-none-any.whl", source="dsretenovic_subtitler-1.0.0.tar.gz"):
     """Stands in for `run`: `uv build` leaves these files; anything else does nothing."""
 
     def run(command, **_):
@@ -387,7 +389,7 @@ class PythonPublishTest(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
         (self.root / "pyproject.toml").write_text(
-            '[project]\nname = "leduftw-subtitler"\nversion = "1.0.0"\n\n'
+            '[project]\nname = "dsretenovic-subtitler"\nversion = "1.0.0"\n\n'
             '[project.scripts]\nsubtitler = "subtitler.cli:main"\n'
         )
         self.config = config(SUBTITLER)

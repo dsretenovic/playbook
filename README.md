@@ -257,7 +257,9 @@ ships.
 - **Registry trusted publishing**, once per published repo: on crates.io, NuGet
   or PyPI, add a trusted publisher with repository `dsretenovic/<name>`, workflow
   `playbook.yml` and environment `release`. PyPI takes this before a package's
-  first upload, as a pending publisher for the name in `pyproject.toml`. The
+  first upload, as a pending publisher for the name in `pyproject.toml`. NuGet's
+  policy pushes new packages and package versions for `<package-id>*`, which
+  covers the per-platform packages, so a new package ID needs its own pattern. The
   registries match the repository by name, so renaming the GitHub account or the
   repo means updating the publisher on each registry before the next release.
 - **WinGet**: one classic GitHub token with the `public_repo` and `workflow`
@@ -273,12 +275,12 @@ ships.
   [command-line rules](#how-command-line-tools-behave) make exit 0 and every
   release PR checks, so no submission needs a comment explaining how to run it.
 - **Homebrew**: releases commit their formula to `dsretenovic/homebrew-tap` as the
-  `leduftw-tap` GitHub App, which is installed only on the tap, with Contents
+  `dsretenovic-tap` GitHub App, which is installed only on the tap, with Contents
   read and write. GitHub signs what an app commits through its API, so the tap
   shows those commits as Verified.
   Each published repo's release environment holds one of the app's private keys
   as `HOMEBREW_TAP_APP_PRIVATE_KEY`. For a new repo, generate a key at
-  <https://github.com/settings/apps/leduftw-tap>, run
+  <https://github.com/settings/apps/dsretenovic-tap>, run
   `playbook settings <name> --tap-key <file>`, then delete the file.
 
 `playbook settings` does everything else.

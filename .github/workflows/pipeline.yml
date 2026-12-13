@@ -404,7 +404,7 @@ jobs:
           repository: dsretenovic/homebrew-tap
           path: .tap
           persist-credentials: false
-      # The leduftw-tap app commits the formula through GitHub's API, which signs
+      # The dsretenovic-tap app commits the formula through GitHub's API, which signs
       # it, so the tap shows the commit as Verified.
       - name: Get a token for the tap
         id: tap

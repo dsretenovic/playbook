@@ -166,7 +166,7 @@ def publish(root: Path, config: Config, version: str, dist: Path, tap_dir: Path)
     """Point the formula at the published release, prove it installs, then commit it to the tap."""
     token = os.environ.get("HOMEBREW_TAP_TOKEN")
     if not token:
-        raise Failure("HOMEBREW_TAP_TOKEN isn't set; the pipeline gets it from the leduftw-tap app")
+        raise Failure("HOMEBREW_TAP_TOKEN isn't set; the pipeline gets it from the dsretenovic-tap app")
     repo = repository(root)
     digests = _digests(config, dist)
     urls = {

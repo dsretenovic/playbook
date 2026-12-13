@@ -21,7 +21,7 @@ class ReleaseSetupTest(unittest.TestCase):
     def test_a_homebrew_repo_needs_a_key_of_the_taps_app(self):
         [problem] = self.missing({"WINGET_TOKEN"})
         self.assertIn("HOMEBREW_TAP_APP_PRIVATE_KEY is missing from the release environment", problem)
-        self.assertIn("https://github.com/settings/apps/leduftw-tap", problem)
+        self.assertIn("https://github.com/settings/apps/dsretenovic-tap", problem)
         self.assertIn("playbook settings dsretenovic/dbird --tap-key <file>", problem)
 
     def test_the_old_deploy_key_no_longer_counts(self):
@@ -62,7 +62,7 @@ class ApplyTest(unittest.TestCase):
     def test_a_tap_key_goes_into_the_release_environment(self):
         temp = Path(tempfile.mkdtemp())
         self.addCleanup(shutil.rmtree, temp)
-        key = temp / "leduftw-tap.private-key.pem"
+        key = temp / "dsretenovic-tap.private-key.pem"
         key.write_text("-----BEGIN RSA PRIVATE KEY-----\nnot a real key\n-----END RSA PRIVATE KEY-----\n")
         calls = self.apply(key)
         self.assertIn(
