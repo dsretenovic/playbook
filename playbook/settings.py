@@ -24,7 +24,7 @@ TAP = "dsretenovic/homebrew-tap"
 # Contents read and write. GitHub signs what an app commits through its API, so
 # the tap shows those commits as Verified. Each repo's release environment holds
 # one of the app's private keys.
-TAP_APP = "leduftw-tap"
+TAP_APP = "dsretenovic-tap"
 TAP_KEY_SECRET = "HOMEBREW_TAP_APP_PRIVATE_KEY"
 WINGET_SECRET = "WINGET_TOKEN"
 

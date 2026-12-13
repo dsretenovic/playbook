@@ -242,7 +242,7 @@ def parser(color: bool = True) -> argparse.ArgumentParser:
                 "--tap-key",
                 type=Path,
                 metavar="<file>",
-                help="a private key of the leduftw-tap app, for a published repo's release environment",
+                help="a private key of the dsretenovic-tap app, for a published repo's release environment",
             )
         command.set_defaults(func=func)
 

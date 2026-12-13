@@ -48,7 +48,7 @@ version-output = "monad {version}"
 macos-minimum = "14.2"
 apt = ["pulseaudio-utils"]
 channels = ["homebrew", "winget", "installers", "nuget"]
-package-id = "leduftw.monad"
+package-id = "dsretenovic.monad"
 macos-publish-properties = ["-p:RequireAudioTapSidecar=true", "-p:SkipAudioTapSidecar=false"]
 other-publish-properties = ["-p:SkipAudioTapSidecar=true"]
 
@@ -85,7 +85,7 @@ linux-dependencies = ["ffmpeg"]
 
 PYPROJECT = """
 [project]
-name = "leduftw-subtitler"
+name = "dsretenovic-subtitler"
 version = "1.2.3"
 
 [project.scripts]
