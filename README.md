@@ -257,12 +257,14 @@ ships.
   private repo, so until then those repos rely on their local hooks.
 - **Registry trusted publishing**, once per published repo: on crates.io, NuGet
   or PyPI, add a trusted publisher with repository `dsretenovic/<name>`, workflow
-  `playbook.yml` and environment `release`. PyPI takes this before a package's
-  first upload, as a pending publisher for the name in `pyproject.toml`. NuGet's
-  policy pushes new packages and package versions for `<package-id>*`, which
-  covers the per-platform packages, so a new package ID needs its own pattern. The
-  registries match the repository by name, so renaming the GitHub account or the
-  repo means updating the publisher on each registry before the next release.
+  `playbook.yml` and environment `release`. On crates.io, also turn on "Require
+  trusted publishing for all new versions", so nobody can publish with an API
+  token. PyPI takes the publisher before a package's first upload, as a pending
+  one for the name in `pyproject.toml`. NuGet's policy pushes new packages and
+  package versions for `<package-id>*`, which covers the per-platform packages, so
+  a new package ID needs its own pattern. The registries match the repository by
+  name, so renaming the GitHub account or the repo means updating the publisher on
+  each registry before the next release.
 - **WinGet**: one classic GitHub token with the `public_repo` and `workflow`
   scopes, stored in each published repo's release environment
   (`gh secret set WINGET_TOKEN --env release --repo dsretenovic/<name>`), and a
