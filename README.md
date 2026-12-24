@@ -124,7 +124,8 @@ open:
   first letter and a full stop, so `subtitles for any video` on GitHub is
   `Subtitles for any video.` in the help.
 - **Version:** `-V`, `--version` and `version` print exactly `<name> <version>`,
-  such as `dbird 1.3.0`, and exit 0. `-v` is left for `--verbose`.
+  such as `dbird 1.3.0`, and exit 0. The name is the command's, even when the
+  repo has another. `-v` is left for `--verbose`.
 - **Mistakes:** an unknown command or option, or a missing or wrong value,
   prints a message to stderr and exits 2. A command that ran and failed exits 1.
   That tells a script its own mistake (2: retrying never helps) from a failure
