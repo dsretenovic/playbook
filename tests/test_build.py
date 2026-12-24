@@ -101,6 +101,20 @@ class ArchiveTest(unittest.TestCase):
         ):
             smoke(self.work, cfg, "linux-x64", "1.2.3", self.work)
 
+    @unittest.skipIf(os.name == "nt", "the fake tool is a script with a shebang")
+    def test_smoke_knows_a_tool_by_its_binary_when_the_repo_has_another_name(self):
+        cfg = config(DBIRD)
+        cfg.name = "toolbox"
+        cfg.release.binaries = ["tool"]
+        cfg.release.files = ["README.md"]
+        (self.stage / "tool").write_text(f"#!{sys.executable}\n" + TOOL.format(faults=set()), encoding="utf-8")
+        write_archive(self.stage, self.modes, self.work / "toolbox-linux-x64.tar.gz", 1_700_000_000)
+        with (
+            mock.patch("playbook.ci.build.check_binary"),
+            mock.patch("playbook.ci.build.repo_description", return_value="a tool that follows the rules"),
+        ):
+            smoke(self.work, cfg, "linux-x64", "1.2.3", self.work)
+
     def python_archive(self, *folders):
         """A subtitler archive with the right files, and these folders beside them."""
         cfg = config(SUBTITLER)

@@ -462,7 +462,8 @@ def check_main_binary(binary: Path, config: Config, version: str) -> None:
         raise Failure(f"{binary.name} reported {reported!r}, without {version}")
     say(f"{binary.name} reports {reported!r}")
 
-    problems = command_line.check(binary, config.name, version, repo_description())
+    # The tool goes by its binary's name, which can differ from the repo's.
+    problems = command_line.check(binary, release.binaries[0], version, repo_description())
     if problems:
         raise Failure(f"{binary.name} breaks the playbook's command-line rules:\n  - " + "\n  - ".join(problems))
     say(f"{binary.name} follows the command-line rules")
