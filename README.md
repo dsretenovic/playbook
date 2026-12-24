@@ -49,6 +49,7 @@ repo what a release contains). Everything else comes from this repo.
 ## What published repos also get
 
 A published repo is one other people install. Today that's
+[brainfuck](https://github.com/dsretenovic/brainfuck),
 [dbird](https://github.com/dsretenovic/dbird), [monad](https://github.com/dsretenovic/monad)
 and [subtitler](https://github.com/dsretenovic/subtitler).
 
@@ -91,6 +92,10 @@ and [subtitler](https://github.com/dsretenovic/subtitler).
   - the language registry through trusted publishing, so no registry token is
     stored anywhere: crates.io (`cargo install <name> --locked`), NuGet
     (`dotnet tool install -g <package id>`) or PyPI (`uv tool install <package>`)
+- **This machine gets the new version too:** a tool that's installed here, which
+  macbook-setup's `Brewfile` lists, is updated once the tap has the release
+  (`brew upgrade dsretenovic/tap/<name>`), so the copy in daily use never lags
+  behind it.
 - **A failed channel is retried without a new release:** once the cause is
   fixed (an expired token, say), `gh workflow run playbook.yml --ref main`
   updates the channels of the latest release from its published files. Each

@@ -153,6 +153,10 @@ class AgentsTest(unittest.TestCase):
         self.assertIn("the Homebrew tap, WinGet, the one-line installers and NuGet", section)
         self.assertNotIn("### Publishing", section)
 
+    def test_a_release_also_updates_this_machines_copy(self):
+        self.assertIn("run `brew upgrade dsretenovic/tap/monad`", render.agents_section(config(MONAD)))
+        self.assertNotIn("dsretenovic/tap", render.agents_section(config(LOCAL)))
+
     def test_python_channels_are_named(self):
         section = render.agents_section(config(SUBTITLER))
         self.assertIn("the Homebrew tap, WinGet, the one-line installers and PyPI", section)
