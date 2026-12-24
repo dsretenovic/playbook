@@ -3,11 +3,12 @@
 #
 # 1. Commits never land on main directly: every change reaches main through a
 #    PR. The one exception is a new repo's very first commit.
-# 2. AGENTS.md and CLAUDE.md stay byte-identical, so Codex and Claude Code read
-#    the same instructions. Whichever one you edit is copied to the other; a
-#    commit that edits both differently is refused rather than picking a winner.
+# 2. AGENTS.md and CLAUDE.md stay byte-identical. A staged edit to either
+#    file is copied in the index so unstaged edits stay out of the commit.
 #
 # Activate per clone with: git config core.hooksPath .githooks
+
+set -eu
 
 branch=$(git symbolic-ref --short -q HEAD || true)
 if [ "$branch" = main ] && git rev-parse --verify -q HEAD >/dev/null; then
@@ -16,35 +17,57 @@ if [ "$branch" = main ] && git rev-parse --verify -q HEAD >/dev/null; then
   exit 1
 fi
 
-C=CLAUDE.md
-A=AGENTS.md
+agents=AGENTS.md
+claude=CLAUDE.md
+changed=$(git diff --cached --no-renames --name-only -- "$agents" "$claude")
+[ -n "$changed" ] || exit 0
 
-[ -f "$C" ] || [ -f "$A" ] || exit 0
+agents_entry=$(git ls-files --format='%(objectmode),%(objectname)' -- "$agents")
+claude_entry=$(git ls-files --format='%(objectmode),%(objectname)' -- "$claude")
+[ "$agents_entry" != "$claude_entry" ] || exit 0
 
-if [ ! -f "$C" ]; then cp "$A" "$C"; git add "$C" "$A"; exit 0; fi
-if [ ! -f "$A" ]; then cp "$C" "$A"; git add "$C" "$A"; exit 0; fi
+case "$changed" in
+  "$agents")
+    source_entry=$agents_entry
+    target=$claude
+    target_entry=$claude_entry
+    ;;
+  "$claude")
+    source_entry=$claude_entry
+    target=$agents
+    target_entry=$agents_entry
+    ;;
+  *)
+    echo "pre-commit: AGENTS.md and CLAUDE.md were both edited and their staged versions differ." >&2
+    echo "  Stage matching versions of both files." >&2
+    exit 1
+    ;;
+esac
 
-if cmp -s "$C" "$A"; then git add "$C" "$A"; exit 0; fi
-
-c_changed=0
-a_changed=0
-if git rev-parse --verify -q HEAD >/dev/null; then
-  git diff --quiet HEAD -- "$C" || c_changed=1
-  git diff --quiet HEAD -- "$A" || a_changed=1
-else
-  c_changed=1
-fi
-
-if [ "$c_changed" = 1 ] && [ "$a_changed" = 0 ]; then
-  cp "$C" "$A"
-elif [ "$a_changed" = 1 ] && [ "$c_changed" = 0 ]; then
-  cp "$A" "$C"
-else
-  echo "pre-commit: CLAUDE.md and AGENTS.md were both edited and now differ." >&2
-  echo "  They must stay identical. Make one match the other, then commit again." >&2
-  git --no-pager diff --no-index -- "$C" "$A" >&2 || true
+if [ -z "$source_entry" ]; then
+  echo "pre-commit: Stage removal of both instruction files or restore the removed file." >&2
   exit 1
 fi
 
-git add "$C" "$A"
-exit 0
+# Path-limited commits use a separate index. Hook edits to it would leave the
+# normal index stale, so these commits must include matching files themselves.
+case "${GIT_INDEX_FILE-}" in
+  */next-index-*.lock)
+    echo "pre-commit: Stage matching instruction files or commit without file paths." >&2
+    exit 1
+    ;;
+esac
+
+refresh_target=false
+if [ -n "$target_entry" ]; then
+  if git diff-files --quiet -- "$target"; then
+    refresh_target=true
+  fi
+elif [ ! -e "$target" ] && [ ! -L "$target" ]; then
+  refresh_target=true
+fi
+
+git update-index --add --cacheinfo "$source_entry,$target"
+if [ "$refresh_target" = true ]; then
+  git checkout-index --force -- "$target"
+fi

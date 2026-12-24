@@ -69,6 +69,62 @@ class HooksTest(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("both edited", result.stderr)
 
+    def start_with_instructions(self):
+        (self.repo / "AGENTS.md").write_text("original\n")
+        self.git("add", "AGENTS.md")
+        self.commit("add instructions")
+        self.git("switch", "-q", "-c", "dev/test/instructions")
+
+    def test_unrelated_commit_leaves_instruction_drafts_alone(self):
+        self.start_with_instructions()
+        (self.repo / "CLAUDE.md").write_text("draft\n")
+        (self.repo / "README.md").write_text("readme\n")
+        self.git("add", "README.md")
+        self.commit("update readme")
+
+        self.assertEqual(self.git("show", "--format=", "--name-only", "HEAD").stdout, "README.md\n")
+        self.assertEqual((self.repo / "CLAUDE.md").read_text(), "draft\n")
+        self.assertEqual((self.repo / "AGENTS.md").read_text(), "original\n")
+
+    def test_copies_the_staged_content_and_leaves_both_drafts_in_place(self):
+        self.start_with_instructions()
+        (self.repo / "AGENTS.md").write_text("staged\n")
+        self.git("add", "AGENTS.md")
+        (self.repo / "AGENTS.md").write_text("staged\nsource draft\n")
+        (self.repo / "CLAUDE.md").write_text("target draft\n")
+        self.commit("update instructions")
+
+        for name in ("AGENTS.md", "CLAUDE.md"):
+            self.assertEqual(self.git("show", f"HEAD:{name}").stdout, "staged\n")
+        self.assertEqual((self.repo / "AGENTS.md").read_text(), "staged\nsource draft\n")
+        self.assertEqual((self.repo / "CLAUDE.md").read_text(), "target draft\n")
+
+    def test_single_path_commit_requests_normal_staging(self):
+        self.start_with_instructions()
+        (self.repo / "CLAUDE.md").write_text("updated\n")
+        result = self.git("commit", "-qm", "update instructions", "--", "CLAUDE.md", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("commit without file paths", result.stderr)
+        self.assertEqual(self.git("diff", "--cached", "--name-only").stdout, "")
+        self.assertEqual((self.repo / "AGENTS.md").read_text(), "original\n")
+
+        self.git("add", "CLAUDE.md")
+        self.commit("update instructions")
+        self.assertEqual((self.repo / "AGENTS.md").read_text(), "updated\n")
+        self.assertEqual(self.git("status", "--porcelain", "--", "AGENTS.md", "CLAUDE.md").stdout, "")
+
+    def test_removing_instructions_requires_both_removals_to_be_staged(self):
+        self.start_with_instructions()
+        self.git("rm", "AGENTS.md")
+        result = self.commit("remove instructions", check=False)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Stage removal of both instruction files", result.stderr)
+        self.assertTrue((self.repo / "CLAUDE.md").exists())
+
+        self.git("rm", "CLAUDE.md")
+        self.commit("remove instructions")
+        self.assertEqual(self.git("ls-files", "--", "AGENTS.md", "CLAUDE.md").stdout, "")
+
     def test_pre_push_blocks_main_but_allows_creating_it(self):
         hook = self.repo / ".githooks" / "pre-push"
         zero = "0" * 40
