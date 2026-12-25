@@ -49,9 +49,9 @@ repo what a release contains). Everything else comes from this repo.
 ## What published repos also get
 
 A published repo is one other people install. Today that's
-[brainfuck](https://github.com/dsretenovic/brainfuck),
-[dbird](https://github.com/dsretenovic/dbird), [monad](https://github.com/dsretenovic/monad)
-and [subtitler](https://github.com/dsretenovic/subtitler).
+[dbird](https://github.com/dsretenovic/dbird), [monad](https://github.com/dsretenovic/monad),
+[subtitler](https://github.com/dsretenovic/subtitler) and
+[turbofuck](https://github.com/dsretenovic/turbofuck).
 
 - **Releasing is one command.** `playbook release patch|minor|major` opens a PR
   that only bumps the version. Nobody types a version number: the first release
