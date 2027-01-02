@@ -7,8 +7,8 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-from playbook.util import Failure, capitalized, commit_subject, pr_title
-from playbook.worktree import checkout_of, cleanup, finish, remove_empty_folders, slugify, start
+from playbook.util import Failure, capitalized, commit_subject, git, pr_title
+from playbook.worktree import checkout_of, finish, remove_empty_folders, slugify, start
 
 ENV = {
     **os.environ,
@@ -137,16 +137,19 @@ class FinishTest(unittest.TestCase):
             "state": "OPEN",
             "isDraft": False,
             "headRefName": "dev/test/12-fix",
+            "headRefOid": "1234",
+            "isCrossRepository": False,
             "closingIssuesReferences": [],
             "title": "fix the title",
         }
-        states = [pr, {**pr, "title": "Fix the installer"}, {**pr, "state": "MERGED"}]
+        states = [pr, {**pr, "title": "Fix the installer"}, {**pr, "state": "MERGED", "headRefOid": "5678"}]
         with (
             mock.patch("playbook.worktree.primary_checkout", return_value=Path(".")),
             mock.patch("playbook.worktree.repository", return_value="o/r"),
             mock.patch("playbook.worktree.checkout_of", return_value=None),
             mock.patch("playbook.worktree.wait_for_checks"),
-            mock.patch("playbook.worktree.cleanup"),
+            mock.patch("playbook.worktree.cleanup") as cleanup,
+            mock.patch("playbook.worktree.pull_main"),
             mock.patch("playbook.worktree._pr", side_effect=states),
             mock.patch("playbook.worktree.run", return_value=subprocess.CompletedProcess([], 0)) as run,
             contextlib.redirect_stdout(io.StringIO()),
@@ -157,6 +160,7 @@ class FinishTest(unittest.TestCase):
             check=False,
             capture=True,
         )
+        cleanup.assert_called_once_with(Path("."), pr["headRefName"], "5678", url)
 
 
 class CheckoutTest(unittest.TestCase):
@@ -176,6 +180,13 @@ class CheckoutTest(unittest.TestCase):
         self.git("push", "-q", "-u", "origin", "main")
         self.change = self.start("dev/test/1-change")
         self.other = self.start("dev/test/2-other")
+        self.merged_pr = {
+            "url": "https://github.com/o/r/pull/12",
+            "state": "MERGED",
+            "headRefName": "dev/test/1-change",
+            "headRefOid": self.git("rev-parse", "HEAD", cwd=self.change),
+            "isCrossRepository": False,
+        }
 
     def tearDown(self):
         self.temp.cleanup()
@@ -197,14 +208,103 @@ class CheckoutTest(unittest.TestCase):
         self.git("branch", "dev/test/3-not-checked-out")
         self.assertIsNone(checkout_of(self.root, "dev/test/3-not-checked-out"))
 
+    def finish_merged_pr(self, pr="12", cwd=None):
+        with (
+            mock.patch("playbook.worktree.Path.cwd", return_value=cwd or self.root),
+            mock.patch("playbook.worktree.repository", return_value="o/r"),
+            mock.patch("playbook.worktree._pr", return_value=self.merged_pr),
+            contextlib.redirect_stdout(io.StringIO()),
+        ):
+            finish(pr)
+
     def test_cleanup_from_the_primary_checkout_removes_only_the_finished_change(self):
-        with contextlib.redirect_stdout(io.StringIO()) as printed:
-            cleanup(self.root, checkout_of(self.root, "dev/test/1-change"), "dev/test/1-change")
+        self.finish_merged_pr()
         self.assertFalse(self.change.exists())
         self.assertEqual(self.git("branch", "--list", "dev/test/1-change"), "")
         self.assertEqual(self.git("ls-remote", "--heads", "origin", "dev/test/1-change"), "")
         self.assertEqual(checkout_of(self.root, "dev/test/2-other"), self.other)
-        self.assertIn("deleted dev/test/1-change and pulled main", printed.getvalue())
+
+    def test_an_old_pr_cannot_delete_a_reused_branch_with_unpushed_commits(self):
+        # GitHub deleted the old remote branch on merge. The issue now has local work again.
+        branch = self.merged_pr["headRefName"]
+        self.git("push", "-q", "origin", "--delete", branch)
+        self.git("commit", "-q", "--allow-empty", "-m", "new change", cwd=self.change)
+        new_head = self.git("rev-parse", "HEAD", cwd=self.change)
+
+        with self.assertRaisesRegex(Failure, "local branch.*differs from the merged head"):
+            self.finish_merged_pr(pr=None, cwd=self.change)
+
+        self.assertEqual(self.git("rev-parse", "HEAD", cwd=self.change), new_head)
+        self.assertEqual(self.git("rev-parse", branch), new_head)
+
+    def test_an_old_pr_cannot_delete_a_reused_remote_branch(self):
+        branch = self.merged_pr["headRefName"]
+        self.git("commit", "-q", "--allow-empty", "-m", "new remote change", cwd=self.other)
+        new_head = self.git("rev-parse", "HEAD", cwd=self.other)
+        self.git("push", "-q", "origin", f"{new_head}:refs/heads/{branch}")
+
+        with self.assertRaisesRegex(Failure, "remote branch.*differs from the merged head"):
+            self.finish_merged_pr()
+
+        self.assertEqual(self.git("rev-parse", "HEAD", cwd=self.change), self.merged_pr["headRefOid"])
+        self.assertEqual(self.git("ls-remote", "--heads", "origin", branch).split()[0], new_head)
+
+    def test_cleanup_works_when_github_has_already_deleted_the_remote_branch(self):
+        branch = self.merged_pr["headRefName"]
+        self.git("push", "-q", "origin", "--delete", branch)
+        self.finish_merged_pr()
+        self.assertFalse(self.change.exists())
+        self.assertEqual(self.git("branch", "--list", branch), "")
+
+    def test_cleanup_cannot_delete_a_branch_from_a_fork_by_name(self):
+        self.merged_pr["isCrossRepository"] = True
+        self.finish_merged_pr()
+        self.assertTrue(self.change.exists())
+        self.assertTrue(self.git("ls-remote", "--heads", "origin", self.merged_pr["headRefName"]))
+
+    def test_cleanup_cannot_delete_a_local_ref_that_moves_during_cleanup(self):
+        branch = self.merged_pr["headRefName"]
+        self.git("commit", "-q", "--allow-empty", "-m", "new change", cwd=self.other)
+        new_head = self.git("rev-parse", "HEAD", cwd=self.other)
+
+        def advance_before_delete(*args, **kwargs):
+            if args[:3] == ("update-ref", "--no-deref", "-d"):
+                self.git("update-ref", f"refs/heads/{branch}", new_head)
+            return git(*args, **kwargs)
+
+        with mock.patch("playbook.worktree.git", side_effect=advance_before_delete), self.assertRaises(Failure):
+            self.finish_merged_pr()
+
+        self.assertEqual(self.git("rev-parse", branch), new_head)
+
+    def test_cleanup_cannot_delete_a_remote_ref_that_moves_during_cleanup(self):
+        branch = self.merged_pr["headRefName"]
+        self.git("commit", "-q", "--allow-empty", "-m", "new change", cwd=self.other)
+        new_head = self.git("rev-parse", "HEAD", cwd=self.other)
+
+        def advance_before_delete(*args, **kwargs):
+            if args[0] == "push":
+                self.git("push", "-q", "origin", f"{new_head}:refs/heads/{branch}")
+            return git(*args, **kwargs)
+
+        with mock.patch("playbook.worktree.git", side_effect=advance_before_delete), self.assertRaises(Failure):
+            self.finish_merged_pr()
+
+        self.assertEqual(self.git("ls-remote", "--heads", "origin", branch).split()[0], new_head)
+
+    def test_cleanup_finishes_if_github_deletes_the_remote_ref_during_cleanup(self):
+        branch = self.merged_pr["headRefName"]
+
+        def remove_before_delete(*args, **kwargs):
+            if args[0] == "push":
+                self.git("push", "-q", "origin", "--delete", branch)
+            return git(*args, **kwargs)
+
+        with mock.patch("playbook.worktree.git", side_effect=remove_before_delete):
+            self.finish_merged_pr()
+
+        self.assertFalse(self.change.exists())
+        self.assertEqual(self.git("ls-remote", "--heads", "origin", branch), "")
 
 
 if __name__ == "__main__":

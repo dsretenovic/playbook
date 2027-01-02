@@ -1,8 +1,7 @@
 """playbook start / finish: the life of one change, from issue to merged PR.
 
 start creates the change's worktree and branch from the latest main. finish
-waits for the required checks, squash-merges, and removes every trace of the
-branch, so worktrees never pile up.
+waits for the required checks, squash-merges, and cleans up the merged branch.
 """
 
 from __future__ import annotations
@@ -156,7 +155,7 @@ def wait_for_checks(url: str, timeout: int = 3600) -> None:
 
 
 def _pr(cwd: Path, pr: str | None) -> dict:
-    fields = "number,url,state,isDraft,headRefName,closingIssuesReferences,title"
+    fields = "number,url,state,isDraft,headRefName,headRefOid,isCrossRepository,closingIssuesReferences,title"
     args = ["pr", "view", *([pr] if pr else []), "--json", fields]
     result = run(["gh", *args], cwd=cwd, check=False, capture=True)
     if result.returncode != 0:
@@ -194,14 +193,18 @@ def finish(pr: str | None = None) -> None:
     here = repository(root)
     if not url.lower().startswith(f"https://github.com/{here.lower()}/pull/"):
         raise Failure(f"{url} isn't a PR of {here}; run finish from that repo's checkout")
-    # Started from anywhere in the repo, finish acts on the branch's own
-    # checkout: never on main, and never on another change's worktree.
-    checkout = checkout_of(root, branch)
+    same_repo = not data["isCrossRepository"]
+    if same_repo and branch == "main":
+        raise Failure(f"{url} uses main as its head branch")
 
     if data["state"] == "OPEN":
         if data["isDraft"]:
             raise Failure(f"{url} is a draft; mark it ready for review first")
-        if checkout is None:
+        # A fork's branch name can also exist in this repo.
+        checkout = checkout_of(root, branch) if same_repo else None
+        if not same_repo:
+            say(f"{url} uses a fork branch, so it lands as GitHub has it")
+        elif checkout is None:
             say(f"{branch} isn't checked out here, so it lands as GitHub has it")
         else:
             catch_up(checkout)
@@ -217,7 +220,8 @@ def finish(pr: str | None = None) -> None:
                 raise Failure(f"GitHub refused to merge {url}: {merged.stderr.strip()}")
             time.sleep(10)
         for _ in range(30):
-            if _pr(cwd, url)["state"] == "MERGED":
+            data = _pr(cwd, url)
+            if data["state"] == "MERGED":
                 break
             time.sleep(2)
         else:
@@ -228,7 +232,9 @@ def finish(pr: str | None = None) -> None:
     else:
         raise Failure(f"{url} is closed without merging; nothing to land")
 
-    cleanup(root, checkout, branch)
+    if same_repo:
+        cleanup(root, branch, data["headRefOid"], url)
+    pull_main(root)
     for issue in data.get("closingIssuesReferences") or []:
         state = gh("issue", "view", str(issue["number"]), "--json", "state", "--jq", ".state", cwd=root)
         if state != "CLOSED":
@@ -257,21 +263,59 @@ def remove_empty_folders(folder: Path, worktrees: Path) -> None:
         directory.rmdir()
 
 
-def cleanup(root: Path, checkout: Path | None, branch: str) -> None:
+def remote_branch_tip(root: Path, ref: str) -> str:
+    for line in git("ls-remote", "--refs", "origin", ref, cwd=root).splitlines():
+        tip, _, name = line.partition("\t")
+        if name == ref:
+            return tip
+    return ""
+
+
+def cleanup(root: Path, branch: str, head: str, url: str) -> None:
+    if not head:
+        raise Failure(f"GitHub didn't report a merged head for {url}; kept {branch}")
+
+    ref = f"refs/heads/{branch}"
+    local = run(["git", "rev-parse", "--verify", "-q", ref], cwd=root, check=False, capture=True)
+    if local.returncode not in (0, 1):
+        raise Failure(f"couldn't read the local branch {branch}: {local.stderr.strip()}")
+    remote_head = remote_branch_tip(root, ref)
+    for location, tip in (("local", local.stdout.strip()), ("remote", remote_head)):
+        if tip and tip != head:
+            raise Failure(
+                f"the {location} branch {branch} at {tip[:12]} differs from the merged head {head[:12]} of {url}; "
+                "kept the branch and worktree. Pass the current PR number, or open a PR for the new work"
+            )
+
+    checkout = checkout_of(root, branch)
     if checkout is not None and in_linked_worktree(checkout):
         git("worktree", "remove", str(checkout), cwd=root)
         say(f"removed the worktree {checkout}")
         remove_empty_folders(checkout.parent, WORKTREES)
     elif checkout is not None:  # the branch was checked out in the primary checkout itself
         git("checkout", "--quiet", "main", cwd=root)
-    local = run(["git", "rev-parse", "--verify", "-q", f"refs/heads/{branch}"], cwd=root, check=False, capture=True)
     if local.returncode == 0:
-        git("branch", "-D", branch, cwd=root)
-    run(["git", "push", "--quiet", "origin", "--delete", branch], cwd=root, check=False, capture=True)
-    pulled = git("rev-parse", "--abbrev-ref", "HEAD", cwd=root) == "main"
-    if pulled:
+        # Squash merges don't leave the PR head in main's history. Require the
+        # merged SHA at deletion time in case another session moved the ref.
+        if checkout_of(root, branch) is not None:
+            raise Failure(f"{branch} is checked out again; kept the branch")
+        git("update-ref", "--no-deref", "-d", ref, head, cwd=root)
+        run(["git", "config", "--remove-section", f"branch.{branch}"], cwd=root, check=False, capture=True)
+    if remote_head:
+        try:
+            git("push", "--quiet", f"--force-with-lease={ref}:{head}", "origin", f":{ref}", cwd=root)
+        except Failure:
+            # GitHub can delete the merged branch between the lookup and push.
+            if remote_branch_tip(root, ref):
+                raise
+    if local.returncode == 0 or remote_head:
+        say(f"deleted {branch}")
+
+
+def pull_main(root: Path) -> None:
+    if git("rev-parse", "--abbrev-ref", "HEAD", cwd=root) == "main":
         git("pull", "--quiet", "--ff-only", "origin", "main", cwd=root)
+        say("pulled main")
     else:
         warn("the primary checkout isn't on main, so it wasn't pulled")
     git("fetch", "--quiet", "--prune", "origin", cwd=root)
-    say(f"deleted {branch} and pulled main" if pulled else f"deleted {branch}")
