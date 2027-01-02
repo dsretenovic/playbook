@@ -20,8 +20,9 @@ repo what a release contains). Everything else comes from this repo.
   issue's title starts with a capital letter: `playbook start` refuses one that
   doesn't, and `playbook audit` reports open ones.
 - **`playbook finish` lands it:** waits for the checks, merges `main` in if it
-  moved, squash-merges, deletes the worktree and branch, pulls `main`, and
-  confirms the issue closed.
+  moved, squash-merges, cleans up the merged worktree and branch, pulls `main`,
+  and confirms the issue closed. If a local or remote branch tip differs from
+  the commit on the merged PR, it stops before cleanup.
 - **Squash is the only merge method.** Each PR lands on `main` as one commit,
   written in one style: a lowercase verb first, plain words, no `feat:`-style
   prefix, no full stop (`fix Windows installer replacement (#12)`).
